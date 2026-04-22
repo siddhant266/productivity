@@ -1,0 +1,64 @@
+// Prisma schema for Productivity Tracking App
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Fixed users (User1 and User2)
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique // "User1" or "User2"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  entries Entry[]
+
+  @@map("users")
+}
+
+// Daily productivity entry per user
+model Entry {
+  id        Int      @id @default(autoincrement())
+  date      String   // Format: YYYY-MM-DD
+  userId    Int      @map("user_id")
+  hours     Float    @default(0) // Productivity hours
+  remark    String   @default("") // User notes/remarks
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  // Prevent duplicate entries per user per date
+  @@unique([date, userId])
+  @@map("entries")
+}
+
+// Tasks associated with an entry (Notion-style)
+model Task {
+  id        Int        @id @default(autoincrement())
+  entryId   Int        @map("entry_id")
+  title     String
+  status    TaskStatus @default(NOT_STARTED)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+}
+
+// Task status enum
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+}
